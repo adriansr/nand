@@ -3,6 +3,7 @@ package tester
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	"nand/types"
 )
@@ -22,6 +23,8 @@ func Test[T comparable](c types.BaseComponent, tt [][]T) {
 		if len(tc) != len(inp)+len(outp) {
 			panic("inputs must have the same length")
 		}
+
+		start := time.Now()
 		for idx := range len(inp) {
 			ctx.SetOutput(setters[idx], types.MakeBitVal(tc[idx]))
 		}
@@ -29,6 +32,7 @@ func Test[T comparable](c types.BaseComponent, tt [][]T) {
 		for !ctx.Done() {
 			ctx.Next().Update(&ctx)
 		}
+		took := time.Since(start)
 
 		outbits := make([]types.BitVal, len(outp))
 		for idx := range outbits {
@@ -38,6 +42,6 @@ func Test[T comparable](c types.BaseComponent, tt [][]T) {
 		if !slices.Equal(outbits, expected) {
 			panic(fmt.Sprintf("🔴 outputs must have expected value at %s[%d]: expected=%v got=%v", c.Name(), tcIdx, expected, outbits))
 		}
-		fmt.Printf("🟢 %s[%d]: %v\n", c.Name(), tcIdx, tc)
+		fmt.Printf("🟢 %s[%d]: %v // took:%v\n", c.Name(), tcIdx, tc, took)
 	}
 }
