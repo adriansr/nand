@@ -242,6 +242,15 @@ func (tr *testRunner) Outputs() []*types.Output {
 	return tr.outputs
 }
 
+func (tr *testRunner) Ready() bool {
+	for _, in := range tr.inputs {
+		if !in.Value().IsSet() {
+			return false
+		}
+	}
+	return true
+}
+
 func (tr *testRunner) Update(ctx *types.ChangeContext) {
 	for _, in := range tr.inputs {
 		if in.Value().IsSet() {

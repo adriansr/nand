@@ -55,6 +55,9 @@ type BaseComponent interface {
 type Component interface {
 	BaseComponent
 
+	// Ready reports whether the component has enough input information to
+	// produce a meaningful output.
+	Ready() bool
 	Update(ctx *ChangeContext)
 }
 

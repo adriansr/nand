@@ -1,5 +1,7 @@
 package types
 
+import "fmt"
+
 type ChangeContext struct {
 	changed map[Component]struct{}
 }
@@ -23,10 +25,23 @@ func (c *ChangeContext) Done() bool {
 }
 
 func (c *ChangeContext) Next() Component {
-	var k Component
-	for k = range c.changed {
-		break
+	for k := range c.changed {
+		if !k.Ready() {
+			continue
+		}
+		delete(c.changed, k)
+		return k
 	}
-	delete(c.changed, k)
-	return k
+
+	// Nothing can make progress: at least one pending component has an input
+	// that will never be set.
+	for k := range c.changed {
+		for _, in := range k.Inputs() {
+			if !in.Value().IsSet() {
+				panic(fmt.Sprintf("component %q is blocked on unset input %q", k.Name(), in.Name()))
+			}
+		}
+		panic(fmt.Sprintf("component %q is blocked", k.Name()))
+	}
+	panic("Next called with no pending components")
 }
