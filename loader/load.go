@@ -3,10 +3,11 @@ package loader
 import (
 	"errors"
 	"fmt"
-	"nand/tester"
-	"nand/types"
 	"os"
 	"strings"
+
+	"nand/tester"
+	"nand/types"
 
 	"gopkg.in/yaml.v3"
 )
@@ -216,39 +217,37 @@ func (lf *loadFile) build() (*Project, error) {
 
 type testRunner struct {
 	name    string
-	inputs  []*types.Pin
-	outputs []*types.Pin
+	inputs  []*types.Input
+	outputs []*types.Output
 	// We keep references to the internal components so they stay alive or just for structure.
 	internals map[string]types.Component
 }
 
+func newTestRunner(name string, internals map[string]types.Component) *testRunner {
+	tr := &testRunner{
+		name:      name,
+		internals: internals,
+	}
+	return tr
+}
 func (tr *testRunner) Name() string {
 	return tr.name
 }
 
-func (tr *testRunner) Inputs() []*types.Pin {
+func (tr *testRunner) Inputs() []*types.Input {
 	return tr.inputs
 }
 
-func (tr *testRunner) Outputs() []*types.Pin {
+func (tr *testRunner) Outputs() []*types.Output {
 	return tr.outputs
 }
 
 func (tr *testRunner) Update(ctx *types.ChangeContext) {
 	for _, in := range tr.inputs {
-		if in.IsSet() {
-			val := in.Value()
-			for _, dest := range in.Consumers() {
-				ctx.SetInput(dest, val)
-			}
-		}
-	}
-	for _, out := range tr.outputs {
-		if out.IsSet() {
-			val := out.Value()
-			for _, dest := range out.Consumers() {
-				ctx.SetInput(dest, val)
-			}
+		if in.Value().IsSet() {
+			in.Parent().Update(ctx)
+		} else {
+			panic("wtf")
 		}
 	}
 }
@@ -265,7 +264,10 @@ func (lc *loadedComponent) build(build *buildInternals) (buildFn, error) {
 
 	// 2. Return the build function that produces new instances
 	return func(name string) types.Component {
-		comp, _ := lc.instantiate(name, build.known)
+		comp, err := lc.instantiate(name, build.known)
+		if err != nil {
+			panic(fmt.Sprintf("failed to instantiate component %s: %v", name, err))
+		}
 		return comp
 	}, nil
 }
@@ -292,42 +294,52 @@ func (lc *loadedComponent) instantiate(name string, known map[string]buildFn) (*
 			if err != nil {
 				return nil, err
 			}
-			if !out.Connect(inp) {
-				return nil, fmt.Errorf("already connected: %s", to)
+			if err := out.Connect(inp); err != nil {
+				return nil, fmt.Errorf("already connected[%s]: %w", to, err)
 			}
 		}
 	}
-	tr := &testRunner{name: name, internals: build.internals}
-	var inputs []*types.Pin = make([]*types.Pin, len(lc.Inputs))
+
+	tr := newTestRunner(name, build.internals)
+	inputs := make([]*types.Input, len(lc.Inputs))
 	for idx, inp := range lc.Inputs {
-		inputs[idx] = types.NewPin(inp.Name, tr)
+		line := &types.Line{}
+		line.Input = types.NewInput(inp.Name, line)
+		line.Output = types.NewOutput("_out_" + inp.Name)
+		inputs[idx] = line.Input
 		for _, to := range inp.To {
 			target, err := build.lookupInput(to)
 			if err != nil {
 				return nil, err
 			}
-			if !inputs[idx].Connect(target) {
-				return nil, fmt.Errorf("already connected: %s", to)
+			if err := line.Output.Connect(target); err != nil {
+				return nil, fmt.Errorf("already connected [%s]: %w", to, err)
 			}
 		}
 	}
 	tr.inputs = inputs
-	var outputs []*types.Pin = make([]*types.Pin, len(lc.Outputs))
+
+	outputs := make([]*types.Output, len(lc.Outputs))
 	for idx, outp := range lc.Outputs {
-		outputs[idx] = types.NewPin(outp.Name, tr)
+		//line := &types.Line{}
+		//line.Input = types.NewInput("_in_"+outp.Name, line)
+		//line.Output = types.NewOutput(outp.Name, line)
+		//outputs[idx] = line.Output
+
 		source, err := build.lookupOutput(outp.From)
 		if err != nil {
 			return nil, err
 		}
-		if !source.Connect(outputs[idx]) {
-			return nil, fmt.Errorf("already connected: %s", outp.From)
-		}
+		//if err := source.Connect(line.Input); err != nil {
+		//	return nil, fmt.Errorf("already connected [%s]: %w", outp.From, err)
+		//}
+		outputs[idx] = source
 	}
 	tr.outputs = outputs
 	return tr, nil
 }
 
-func (bi *buildInternals) lookupInput(addr pinRef) (*types.Pin, error) {
+func (bi *buildInternals) lookupInput(addr pinRef) (*types.Input, error) {
 	cc, found := bi.internals[addr[0]]
 	if !found {
 		return nil, fmt.Errorf("pinref %s: internal %s not found", addr, addr[0])
@@ -340,14 +352,14 @@ func (bi *buildInternals) lookupInput(addr pinRef) (*types.Pin, error) {
 	return nil, fmt.Errorf("pinref %s: input %s not found", addr, addr[1])
 }
 
-func (bi *buildInternals) lookupOutput(addr pinRef) (*types.Pin, error) {
+func (bi *buildInternals) lookupOutput(addr pinRef) (*types.Output, error) {
 	cc, found := bi.internals[addr[0]]
 	if !found {
 		return nil, fmt.Errorf("pinref %s: internal %s not found", addr.String(), addr[0])
 	}
-	for _, inp := range cc.Outputs() {
-		if inp.Name() == addr[1] {
-			return inp, nil
+	for _, o := range cc.Outputs() {
+		if o.Name() == addr[1] {
+			return o, nil
 		}
 	}
 	return nil, fmt.Errorf("pinref %s: output %s not found", addr.String(), addr[1])

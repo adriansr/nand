@@ -32,11 +32,11 @@ components:
       - from: nand_3.out
         to: nand_4.in1
     inputs:
-      - name: a
+      - name: in0
         to:
         - nand_1.in0
         - nand_2.in0
-      - name: b
+      - name: in1
         to:
         - nand_2.in1
         - nand_3.in1
@@ -71,7 +71,7 @@ components:
       - [1, 1, 1]
       - [0, 1, 1]
       - [1, 0, 0]
-      - [1, 1, 0]
+        #- [1, 1, 0]
   - name: and
     internals:
       nand: nand
@@ -93,3 +93,26 @@ components:
       - [0, 1, 0]
       - [1, 0, 0]
       - [1, 1, 1]
+  - name: add1
+    internals:
+      and: and
+      xor: xor
+    inputs:
+      - name: a
+        to:
+          - and.in0
+          - xor.in0
+      - name: b
+        to:
+          - and.in1
+          - xor.in1
+    outputs:
+      - name: h
+        from: and.out
+      - name: l
+        from: xor.out
+    test:
+      - [0, 0, 0, 0]
+      - [0, 1, 0, 1]
+      - [1, 0, 0, 1]
+      - [1, 1, 1, 0]

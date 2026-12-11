@@ -4,16 +4,8 @@ type ChangeContext struct {
 	changed map[Component]struct{}
 }
 
-func (c *ChangeContext) SetInput(pin *Pin, val BitVal) {
-	pin.Set(val)
-	if c.changed == nil {
-		c.changed = make(map[Component]struct{})
-	}
-	c.changed[pin.Ref()] = struct{}{}
-}
-
-func (c *ChangeContext) SetOutput(pin *Pin, val BitVal) {
-	if pin.IsSet() && pin.Value() == val {
+func (c *ChangeContext) SetOutput(pin *Output, val BitVal) {
+	if pin.Value() == val {
 		return
 	}
 	pin.Set(val)
@@ -22,11 +14,7 @@ func (c *ChangeContext) SetOutput(pin *Pin, val BitVal) {
 	}
 
 	for _, dest := range pin.Consumers() {
-		if dest.Value() == val {
-			continue
-		}
-		dest.Set(val)
-		c.changed[dest.Ref()] = struct{}{}
+		c.changed[dest.Parent()] = struct{}{}
 	}
 }
 
