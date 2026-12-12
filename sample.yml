@@ -337,7 +337,7 @@ components:
       - [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       - [1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1]
   - name: addc_4bit
-    components:
+    internals:
       a0: addc
       a1: addc
       a2: addc
@@ -369,15 +369,18 @@ components:
       - from: a2.h
         to: a3.c
     outputs:
-      - name: s0
-        from: a0.l
-      - name: s1
-        from: a1.l
-      - name: s2
-        from: a2.l
-      - name: s3
-        from: a3.l
       - name: c
         from: a3.h
+      - name: s3
+        from: a3.l
+      - name: s2
+        from: a2.l
+      - name: s1
+        from: a1.l
+      - name: s0
+        from: a0.l
     test:
-      - [0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0]
+      - [0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0]
+      - [1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 0]
+      - [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1]
+      - [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]
