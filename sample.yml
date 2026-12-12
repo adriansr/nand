@@ -226,3 +226,67 @@ components:
       - [1, 0, 0, 0, 0, 0, 0, 0, 0]
       - [0, 1, 1, 0, 0, 0, 0, 0, 0]
       - [0, 0, 0, 0, 0, 0, 0, 0, 0]
+  - name: reg8
+    internals:
+      bit0: bit
+      bit1: bit
+      bit2: bit
+      bit3: bit
+      bit4: bit
+      bit5: bit
+      bit6: bit
+      bit7: bit
+    inputs:
+      - name: set
+        to:
+          - bit0.set
+          - bit1.set
+          - bit2.set
+          - bit3.set
+          - bit4.set
+          - bit5.set
+          - bit6.set
+          - bit7.set
+      - name: d0
+        to:
+          - bit0.data
+      - name: d1
+        to:
+          - bit1.data
+      - name: d2
+        to:
+          - bit2.data
+      - name: d3
+        to:
+          - bit3.data
+      - name: d4
+        to: bit4.data
+      - name: d5
+        to: bit5.data
+      - name: d6
+        to: bit6.data
+      - name: d7
+        to: bit7.data
+    outputs:
+      - name: r0
+        from: bit0.out
+      - name: r1
+        from: bit1.out
+      - name: r2
+        from: bit2.out
+      - name: r3
+        from: bit3.out
+      - name: r4
+        from: bit4.out
+      - name: r5
+        from: bit5.out
+      - name: r6
+        from: bit6.out
+      - name: r7
+        from: bit7.out
+    test:
+      #  w d0 d1 d2 d3 d4 d5 d6 d7 r0 r1 r2 r3 r4 r5 r6 r7
+      - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      - [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+      - [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      - [1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1]
