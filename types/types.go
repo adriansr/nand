@@ -64,7 +64,6 @@ type Component interface {
 type Evaluator interface {
 	Done() bool
 	Next() Component
-	Pending() int
 }
 
 type named string
