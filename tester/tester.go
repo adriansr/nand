@@ -2,60 +2,46 @@ package tester
 
 import (
 	"fmt"
+	"slices"
+	"time"
 
 	"nand/types"
 )
 
-type testOptions struct {
-	debug bool
-}
-
-type TestOpt func(*testOptions)
-
-func WithDebug(ops *testOptions) {
-	ops.debug = true
-}
-
-func Test[T comparable](c types.BaseComponent, tt [][]T, opts ...TestOpt) {
-	var options testOptions
-	for _, opt := range opts {
-		opt(&options)
-	}
-
+func Test[T comparable](c types.BaseComponent, tt [][]T) {
+	// TODO: Should clone this BaseComponent
 	inp, outp := c.Inputs(), c.Outputs()
+	setters := make([]*types.Output, len(inp))
+	for idx := range inp {
+		setters[idx] = types.NewOutput(fmt.Sprintf("setter[%d]", idx))
+		if err := setters[idx].Connect(inp[idx]); err != nil {
+			panic(err)
+		}
+	}
 	for tcIdx, tc := range tt {
 		var ctx types.ChangeContext
 		if len(tc) != len(inp)+len(outp) {
 			panic("inputs must have the same length")
 		}
+
+		start := time.Now()
 		for idx := range len(inp) {
-			ctx.SetInput(inp[idx], toVal(tc[idx]))
+			ctx.SetOutput(setters[idx], types.MakeBitVal(tc[idx]))
 		}
 
-		iters := 0
-		if options.debug {
-			fmt.Printf("\n")
-		}
 		for !ctx.Done() {
-			if options.debug {
-				iters++
-				fmt.Printf("-- debug: iters=%d len=%d\r", iters, ctx.Pending())
-			}
 			ctx.Next().Update(&ctx)
 		}
+		took := time.Since(start)
 
-		if !eq(outp[0].Value(), tc[len(tc)-1]) {
-			panic(fmt.Sprintf("🔴 outputs must have expected value at %s[%d]: %v", c.Name(), tcIdx, tc))
+		outbits := make([]types.BitVal, len(outp))
+		for idx := range outbits {
+			outbits[idx] = outp[idx].Value()
 		}
-		fmt.Printf("🟢 %s[%d]: %v\n", c.Name(), tcIdx, tc)
+		expected := types.MakeBitVals(tc[len(tc)-len(outp):])
+		if !slices.Equal(outbits, expected) {
+			panic(fmt.Sprintf("🔴 outputs must have expected value at %s[%d]: expected=%v got=%v", c.Name(), tcIdx, expected, outbits))
+		}
+		fmt.Printf("🟢 %s[%d]: %v // took:%v\n", c.Name(), tcIdx, tc, took)
 	}
-}
-
-func toVal[T comparable](t T) types.BitVal {
-	var z T
-	return t != z
-}
-
-func eq[S, T comparable](a S, b T) bool {
-	return toVal(a) == toVal(b)
 }

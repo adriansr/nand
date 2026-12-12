@@ -1,41 +1,67 @@
 package types
 
-type BitVal = bool
+import (
+	"errors"
+	"slices"
+)
+
+type BitVal int8
+
+const (
+	False BitVal = -1
+	Unset BitVal = 0
+	True  BitVal = 1
+)
+
+func (b BitVal) IsSet() bool {
+	return b != Unset
+}
+
+func (b BitVal) IsTrue() bool {
+	return b == True
+}
+
+func (b BitVal) IsFalse() bool {
+	return b == False
+}
+
+func MakeBitVal[T comparable](t T) BitVal {
+	var z T
+	if t != z {
+		return True
+	}
+	return False
+}
+
+func MakeBitVals[T comparable](tt []T) []BitVal {
+	res := make([]BitVal, len(tt))
+	for i, t := range tt {
+		res[i] = MakeBitVal(t)
+	}
+	return res
+}
 
 type Named interface {
 	Name() string
 }
 
-/*
-	type Pin interface {
-		Named
-
-		Ref() Component
-		SetRaw(BitVal)
-		Value() BitVal
-		Connect(Pin) bool
-		Consumers() []Pin
-		IsSet() bool
-	}
-*/
 type BaseComponent interface {
 	Named
 
-	Inputs() []*Pin
-	Outputs() []*Pin
+	Inputs() []*Input
+	Outputs() []*Output
 }
 
 type Component interface {
 	BaseComponent
 
+	// Ready reports whether the component has enough input information to
+	// produce a meaningful output.
+	Ready() bool
 	Update(ctx *ChangeContext)
 }
 
-//type Ctx interface {
-//	SetOutput(pin Pin, val BitVal)
-//}
-
-type Runtime interface {
+type Evaluator interface {
 	Done() bool
 	Next() Component
 	Pending() int
@@ -51,75 +77,67 @@ func newNamed(name string) named {
 	return named(name)
 }
 
-type Pin struct {
+type Output struct {
 	named
-	ref     Component
-	source  *Pin
-	targets []*Pin
+	targets []*Input
 	v       BitVal
-	set     bool
 }
 
-func NewPin(name string, ref Component) *Pin {
-	return &Pin{
+type Input struct {
+	named
+	parent Component
+	source *Output
+}
+
+func NewOutput(name string) *Output {
+	return &Output{
 		named: newNamed(name),
-		ref:   ref,
 	}
 }
 
-func (p *Pin) Connect(target *Pin) bool {
-	for _, t := range p.targets {
-		if t == target {
-			return true
-		}
+func NewInput(name string, parent Component) *Input {
+	return &Input{
+		named:  newNamed(name),
+		parent: parent,
 	}
+}
 
-	prev := target.source
-	target.source = p
-	if prev != nil {
-		return false
+func connect(source *Output, dest *Input) error {
+	if slices.Contains(source.targets, dest) {
+		return errors.New("already connected to this target")
 	}
-
-	p.targets = append(p.targets, target)
-	return true
+	if dest.source != nil {
+		return errors.New("already connected to a target")
+	}
+	dest.source = source
+	source.targets = append(source.targets, dest)
+	return nil
 }
 
-func (p *Pin) Value() BitVal {
-	return p.v
+func (out *Output) Connect(in *Input) error {
+	return connect(out, in)
 }
 
-func (p *Pin) Ref() Component {
-	return p.ref
+func (in *Input) Connect(out *Output) error {
+	return connect(out, in)
 }
 
-func (p *Pin) Set(v BitVal) {
-	p.set = true
+func (out *Output) Value() BitVal {
+	return out.v
+}
+
+func (in *Input) Value() BitVal {
+	return in.source.Value()
+}
+
+func (in *Input) Parent() Component {
+	return in.parent
+}
+
+func (p *Output) Set(v BitVal) {
 	p.v = v
 }
 
-func (p *Pin) Consumers() []*Pin {
+func (p *Output) Consumers() []*Input {
 	return p.targets
-}
-
-func (p *Pin) IsSet() bool {
-	return p.set
-}
-
-type WrappingComponent struct {
-	named
-
-	inputs  []Pin
-	outputs []Pin
-}
-
-func (wc *WrappingComponent) Inputs() []Pin {
-	return wc.inputs
-}
-
-func (wc *WrappingComponent) Outputs() []Pin {
-	return wc.outputs
-}
-
-func (wc *WrappingComponent) Update() {
-	panic("implement me")
 }
