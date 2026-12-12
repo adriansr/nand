@@ -68,8 +68,12 @@ type Evaluator interface {
 
 type named string
 
-func (n named) Name() string {
-	return string(n)
+func (n *named) Name() string {
+	return *(*string)(n)
+}
+
+func (n *named) Rename(name string) {
+	*n = named(name)
 }
 
 func newNamed(name string) named {

@@ -93,29 +93,75 @@ components:
       - [0, 1, 0]
       - [1, 0, 0]
       - [1, 1, 1]
-  - name: add1
+  - name: half_adder
     internals:
-      and: and
-      xor: xor
+      inv: inv
+      n0: nand
+      n1: nand
+      n2: nand
+      n3: nand
     inputs:
       - name: a
         to:
-          - and.in0
-          - xor.in0
+          - n0.in0
+          - n1.in0
       - name: b
         to:
-          - and.in1
-          - xor.in1
+          - n0.in1
+          - n2.in1
+    connections:
+    - from: n0.out
+      to:
+        - inv.in
+        - n1.in1
+        - n2.in0
+    - from: n1.out
+      to: n3.in0
+    - from: n2.out
+      to: n3.in1
     outputs:
       - name: h
-        from: and.out
+        from: inv.out
       - name: l
-        from: xor.out
+        from: n3.out
     test:
       - [0, 0, 0, 0]
       - [0, 1, 0, 1]
       - [1, 0, 0, 1]
       - [1, 1, 1, 0]
+  - name: addc
+    internals:
+      a0: half_adder
+      a1: half_adder
+      a2: half_adder
+    inputs:
+      - name: a
+        to: a0.a
+      - name: b
+        to: a0.b
+      - name: c
+        to: a1.b
+    outputs:
+      - name: h
+        from: a2.l
+      - name: l
+        from: a1.l
+    connections:
+        - from: a0.h
+          to: a2.a
+        - from: a0.l
+          to: a1.a
+        - from: a1.h
+          to: a2.b
+    test:
+      - [0, 0, 0, 0, 0]
+      - [0, 0, 1, 0, 1]
+      - [0, 1, 0, 0, 1]
+      - [0, 1, 1, 1, 0]
+      - [1, 0, 0, 0, 1]
+      - [1, 0, 1, 1, 0]
+      - [1, 1, 0, 1, 0]
+      - [1, 1, 1, 1, 1]
   - name: bit
     internals:
       sr: sr_latch
