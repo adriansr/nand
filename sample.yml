@@ -336,3 +336,48 @@ components:
       - [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
       - [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       - [1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1]
+  - name: addc_4bit
+    components:
+      a0: addc
+      a1: addc
+      a2: addc
+      a3: addc
+    inputs:
+      - name: a3
+        to: a3.a
+      - name: a2
+        to: a2.a
+      - name: a1
+        to: a1.a
+      - name: a0
+        to: a0.a
+      - name: b3
+        to: a3.b
+      - name: b2
+        to: a2.b
+      - name: b1
+        to: a1.b
+      - name: b0
+        to: a0.b
+      - name: c
+        to: a0.c
+    connections:
+      - from: a0.h
+        to: a1.c
+      - from: a1.h
+        to: a2.c
+      - from: a2.h
+        to: a3.c
+    outputs:
+      - name: s0
+        from: a0.l
+      - name: s1
+        from: a1.l
+      - name: s2
+        from: a2.l
+      - name: s3
+        from: a3.l
+      - name: c
+        from: a3.h
+    test:
+      - [0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0]
