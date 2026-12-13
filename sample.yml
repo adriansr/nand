@@ -274,62 +274,16 @@ components:
       - [0, 0, 0, 0, 0, 0, 0, 0, 0]
   - name: reg8
     internals:
-      bit0: bit
-      bit1: bit
-      bit2: bit
-      bit3: bit
-      bit4: bit
-      bit5: bit
-      bit6: bit
-      bit7: bit
+      bit0-7: bit
     inputs:
       - name: set
         to:
-          - bit0.set
-          - bit1.set
-          - bit2.set
-          - bit3.set
-          - bit4.set
-          - bit5.set
-          - bit6.set
-          - bit7.set
-      - name: d0
-        to:
-          - bit0.data
-      - name: d1
-        to:
-          - bit1.data
-      - name: d2
-        to:
-          - bit2.data
-      - name: d3
-        to:
-          - bit3.data
-      - name: d4
-        to: bit4.data
-      - name: d5
-        to: bit5.data
-      - name: d6
-        to: bit6.data
-      - name: d7
-        to: bit7.data
+          - bit0-7.set
+      - name: d0-7
+        to: bit0-7.data
     outputs:
-      - name: r0
-        from: bit0.out
-      - name: r1
-        from: bit1.out
-      - name: r2
-        from: bit2.out
-      - name: r3
-        from: bit3.out
-      - name: r4
-        from: bit4.out
-      - name: r5
-        from: bit5.out
-      - name: r6
-        from: bit6.out
-      - name: r7
-        from: bit7.out
+      - name: r0-7
+        from: bit0-7.out
     test:
       #  w d0 d1 d2 d3 d4 d5 d6 d7 r0 r1 r2 r3 r4 r5 r6 r7
       - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
@@ -338,47 +292,22 @@ components:
       - [1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1]
   - name: addc_4bit
     internals:
-      a0: addc
-      a1: addc
-      a2: addc
-      a3: addc
+      a0-3: addc
     inputs:
-      - name: a3
-        to: a3.a
-      - name: a2
-        to: a2.a
-      - name: a1
-        to: a1.a
-      - name: a0
-        to: a0.a
-      - name: b3
-        to: a3.b
-      - name: b2
-        to: a2.b
-      - name: b1
-        to: a1.b
-      - name: b0
-        to: a0.b
+      - name: a3-0
+        to: a3-0.a
+      - name: b3-0
+        to: a3-0.b
       - name: c
         to: a0.c
     connections:
-      - from: a0.h
-        to: a1.c
-      - from: a1.h
-        to: a2.c
-      - from: a2.h
-        to: a3.c
+      - from: a0-2.h
+        to: a1-3.c
     outputs:
       - name: c
         from: a3.h
-      - name: s3
-        from: a3.l
-      - name: s2
-        from: a2.l
-      - name: s1
-        from: a1.l
-      - name: s0
-        from: a0.l
+      - name: s3-0
+        from: a3-0.l
     test:
       - [0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0]
       - [1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 0]
@@ -424,32 +353,20 @@ components:
       zero: zero
       inv: inv
     inputs:
-      - name: a3
-        to: add.a3
-      - name: a2
-        to: add.a2
-      - name: a1
-        to: add.a1
+      - name: a3-1
+        to: add.a3-1
       - name: a0
         to:
         - add.a0
         - zero.in
     outputs:
-      - name: s3
-        from: add.s3
-      - name: s2
-        from: add.s2
-      - name: s1
-        from: add.s1
-      - name: s0
-        from: add.s0
+      - name: s3-0
+        from: add.s3-0
     connections:
         - from: zero.out
           to:
           - inv.in
-          - add.b1
-          - add.b2
-          - add.b3
+          - add.b1-3
           - add.c
         - from: inv.out
           to: add.b0
