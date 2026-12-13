@@ -384,3 +384,67 @@ components:
       - [1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 0]
       - [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1]
       - [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]
+  - name: zero
+    internals:
+      nand: nand
+      inv1: inv
+      inv2: inv
+    inputs:
+      - name: in
+        to:
+          - inv1.in
+          - nand.in0
+    connections:
+      - from: inv1.out
+        to: nand.in1
+      - from: nand.out
+        to: inv2.in
+    outputs:
+      - name: out
+        from: inv2.out
+    test:
+        - [0, 0]
+        - [1, 0]
+  - name: inc_4bit
+    internals:
+      add: addc_4bit
+      zero: zero
+      inv: inv
+    inputs:
+      - name: a3
+        to: add.a3
+      - name: a2
+        to: add.a2
+      - name: a1
+        to: add.a1
+      - name: a0
+        to:
+        - add.a0
+        - zero.in
+    outputs:
+      - name: s3
+        from: add.s3
+      - name: s2
+        from: add.s2
+      - name: s1
+        from: add.s1
+      - name: s0
+        from: add.s0
+    connections:
+        - from: zero.out
+          to:
+          - inv.in
+          - add.b1
+          - add.b2
+          - add.b3
+          - add.c
+        - from: inv.out
+          to: add.b0
+    test:
+      - [0, 0, 0, 0, 0, 0, 0, 1]
+      - [0, 0, 0, 1, 0, 0, 1, 0]
+      - [0, 1, 1, 0, 0, 1, 1, 1]
+      - [0, 1, 1, 1, 1, 0, 0, 0]
+      - [1, 0, 0, 0, 1, 0, 0, 1]
+      - [1, 1, 1, 0, 1, 1, 1, 1]
+      - [1, 1, 1, 1, 0, 0, 0, 0]
