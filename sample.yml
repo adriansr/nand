@@ -384,24 +384,37 @@ components:
       - [1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 0]
       - [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1]
       - [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]
-  - name: zero
+  - name: one
     internals:
       nand: nand
-      inv1: inv
-      inv2: inv
+      inv: inv
     inputs:
       - name: in
         to:
-          - inv1.in
+          - inv.in
           - nand.in0
     connections:
-      - from: inv1.out
+      - from: inv.out
         to: nand.in1
-      - from: nand.out
-        to: inv2.in
     outputs:
       - name: out
-        from: inv2.out
+        from: nand.out
+    test:
+      - [0, 1]
+      - [1, 1]
+  - name: zero
+    internals:
+      one: one
+      inv: inv
+    inputs:
+      - name: in
+        to: one.in
+    connections:
+      - from: one.out
+        to: inv.in
+    outputs:
+      - name: out
+        from: inv.out
     test:
         - [0, 0]
         - [1, 0]
