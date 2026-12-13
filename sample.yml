@@ -200,24 +200,15 @@ components:
       - [0, 0, 0]
   - name: reg2
     internals:
-      bit0: bit
-      bit1: bit
+      bit0-1: bit
     inputs:
       - name: set
-        to:
-          - bit0.set
-          - bit1.set
-      - name: d0
-        to:
-          - bit0.data
-      - name: d1
-        to:
-          - bit1.data
+        to: bit0-1.set
+      - name: d0-1
+        to: bit0-1.data
     outputs:
-      - name: r0
-        from: bit0.out
-      - name: r1
-        from: bit1.out
+      - name: r0-1
+        from: bit0-1.out
     test:
       #  w d0 d1 r0 r1
       - [1, 0, 1, 0, 1]
@@ -230,38 +221,17 @@ components:
       - [0, 0, 0, 0, 0]
   - name: reg4
     internals:
-      bit0: bit
-      bit1: bit
-      bit2: bit
-      bit3: bit
+      bit0-3: bit
     inputs:
       - name: set
         to:
-          - bit0.set
-          - bit1.set
-          - bit2.set
-          - bit3.set
-      - name: d0
+          - bit0-3.set
+      - name: d0-3
         to:
-          - bit0.data
-      - name: d1
-        to:
-          - bit1.data
-      - name: d2
-        to:
-          - bit2.data
-      - name: d3
-        to:
-          - bit3.data
+          - bit0-3.data
     outputs:
-      - name: r0
-        from: bit0.out
-      - name: r1
-        from: bit1.out
-      - name: r2
-        from: bit2.out
-      - name: r3
-        from: bit3.out
+      - name: r0-3
+        from: bit0-3.out
     test:
       #  w d0 d1 d2 d3 r0 r1 r2 r3
       - [1, 0, 1, 1, 0, 0, 1, 1, 0]
@@ -406,3 +376,29 @@ components:
       # [a7..a0, b7..b0, carry-in, carry-out, s7..s0]
       - [8/200, 8/54, 0, 0, 8/254]
       - [8/200, 8/55, 1, 1, 8/0]
+
+  - name: inc_8bit
+    internals:
+      add: addc_8bit
+      zero: zero
+      one: one
+    inputs:
+      - name: a7-1
+        to: add.a7-1
+      - name: a0
+        to:
+          - add.a0
+          - zero.in
+          - one.in
+    outputs:
+      - name: s7-0
+        from: add.s7-0
+    connections:
+        - from: one.out
+          to: add.c
+        - from: zero.out
+          to: add.b0-7
+    test:
+      - [ 8/1, 8/2 ]
+      - [ 8/0, 8/1 ]
+      - [ 8/0xff, 8/0 ]
