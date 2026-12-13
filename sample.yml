@@ -16,6 +16,24 @@ components:
     - [1, 0]
     - [1, 0]
     - [0, 1]
+  - name: or
+    internals:
+      inv0-1: inv
+      nand: nand
+    inputs:
+      - name: in0-1
+        to: inv0-1.in
+    connections:
+      - from: inv0-1.out
+        to: nand.in0-1
+    outputs:
+      - name: out
+        from: nand.out
+    test:
+      - [0, 0, 0]
+      - [0, 1, 1]
+      - [1, 0, 1]
+      - [1, 1, 1]
   - name: xor
     internals:
       nand_1: nand
@@ -376,8 +394,7 @@ components:
       # [a7..a0, b7..b0, carry-in, carry-out, s7..s0]
       - [8/200, 8/54, 0, 0, 8/254]
       - [8/200, 8/55, 1, 1, 8/0]
-
-  - name: inc_8bit
+  - name: inc8
     internals:
       add: addc_8bit
       zero: zero
@@ -402,3 +419,101 @@ components:
       - [ 8/1, 8/2 ]
       - [ 8/0, 8/1 ]
       - [ 8/0xff, 8/0 ]
+  - name: inv8
+    internals:
+      inv0-7: inv
+    inputs:
+      - name: a7-0
+        to: inv7-0.in
+    outputs:
+      - name: s7-0
+        from: inv7-0.out
+    test:
+      - [ 8/1, 8/0xfe ]
+      - [ 8/0, 8/0xff ]
+      - [ 8/0xff, 8/0 ]
+      - [ 8/0xac, 8/0x53 ]
+  - name: dec8
+    internals:
+      add: addc_8bit
+      zero: zero
+      one: one
+    inputs:
+      - name: a7-1
+        to: add.a7-1
+      - name: a0
+        to:
+          - add.a0
+          - zero.in
+          - one.in
+    outputs:
+      - name: s7-0
+        from: add.s7-0
+    connections:
+      - from: zero.out
+        to: add.c
+      - from: one.out
+        to: add.b7-0
+    test:
+      - [ 8/1, 8/0 ]
+      - [ 8/0, 8/0xff ]
+      - [ 8/0xff, 8/0xfe ]
+      - [ 8/123, 8/122 ]
+  - name: test2
+    internals:
+      inv: inv
+      or: or
+    inputs:
+      - name: a0-1
+        to: or.in0-1
+    connections:
+      - from: or.out
+        to: inv.in
+    outputs:
+      - name: out
+        from: inv.out
+    test:
+      - [0, 0, 1]
+      - [0, 1, 0]
+      - [1, 0, 0]
+      - [1, 1, 0]
+  - name: test4
+    internals:
+      test0-1: test2
+      and: and
+    inputs:
+      - name: a0-1
+        to: test0.a0-1
+      - name: a2-3
+        to: test1.a0-1
+    connections:
+      - from: test0-1.out
+        to: and.in0-1
+    outputs:
+      - name: out
+        from: and.out
+    test:
+      - [0, 0, 0, 0, 1]
+      - [0, 1, 0, 0, 0]
+      - [0, 0, 1, 0, 0]
+      - [1, 1, 1, 1, 0]
+  - name: test8
+    internals:
+      test0-1: test4
+      and: and
+    inputs:
+      - name: a0-3
+        to: test0.a0-3
+      - name: a4-7
+        to: test1.a0-3
+    connections:
+      - from: test0-1.out
+        to: and.in0-1
+    outputs:
+      - name: out
+        from: and.out
+    test:
+      - [8/0, 1]
+      - [8/1, 0]
+      - [8/0x10, 0]
+      - [8/0xff, 0]
