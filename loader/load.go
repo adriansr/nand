@@ -48,7 +48,7 @@ type loadedComponent struct {
 	Connections []loadedConnection
 	Inputs      []inputMapping
 	Outputs     []outputMapping
-	Test        [][]uint8
+	Test        testList
 }
 
 type loadedConnection struct {
@@ -348,7 +348,7 @@ func (lc *loadedComponent) build(build *buildInternals) (buildFn, error) {
 		return nil, err
 	}
 	if len(expanded.Test) > 0 {
-		tester.Test(tr, expanded.Test)
+		tester.Test(tr, [][]uint8(expanded.Test))
 	}
 
 	// 2. Return the build function that produces new instances
